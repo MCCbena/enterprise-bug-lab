@@ -7,12 +7,13 @@ export class PaymentGateway {
 
   charge({ idempotencyKey, accountId, amountCents, metadata = {} }) {
     if (!idempotencyKey) return { ok: false, reason: 'missing_idempotency_key' }
-    if (amountCents <= 0) return { ok: false, reason: 'invalid_amount' }
 
     const existing = this.results.get(idempotencyKey)
-    if (existing && this.clock().getTime() - existing.completedAt < 86400000) {
+    if (existing && this.clock().getTime() - existing.firstSeenAt < 86400000) {
       return existing.result
     }
+
+    if (amountCents <= 0) return { ok: false, reason: 'invalid_amount' }
 
     const result = {
       ok: true,
@@ -20,8 +21,9 @@ export class PaymentGateway {
       accountId,
       amountCents,
     }
-    this.results.set(idempotencyKey, { completedAt: this.clock().getTime(), result })
-    this.audit.push({ idempotencyKey, accountId, amountCents, metadata, at: this.clock().toISOString() })
+    const now = this.clock().getTime()
+    this.results.set(idempotencyKey, { firstSeenAt: now, completedAt: now, result })
+    this.audit.push({ idempotencyKey, accountId, amountCents, metadata, at: new Date(now).toISOString() })
     return result
   }
 }
