@@ -1,11 +1,13 @@
 export function cents(amount) {
   if (typeof amount === 'number') return Math.round(amount * 100)
   if (typeof amount !== 'string') throw new TypeError('amount must be a number or string')
-  const normalized = amount.trim().replaceAll(',', '')
-  if (!/^-?\d+(\.\d{1,2})?$/.test(normalized)) {
+  const trimmed = amount.trim()
+  // Accept only canonical format: optional sign, digits, optional .dd
+  // Reject any string containing commas or other separators
+  if (!/^-?\d+(\.\d{1,2})?$/.test(trimmed)) {
     return Number.NaN
   }
-  const [whole, frac = ''] = normalized.split('.')
+  const [whole, frac = ''] = trimmed.split('.')
   return Number(whole) * 100 + Number(frac.padEnd(2, '0'))
 }
 

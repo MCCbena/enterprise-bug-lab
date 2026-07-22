@@ -1,13 +1,15 @@
-let currentContext = {}
+const stack = []
 
 export function runWithContext(context, fn) {
-  currentContext = { ...context }
-  const result = fn()
-  currentContext = {}
-  return result
+  stack.push({ ...context })
+  try {
+    return fn()
+  } finally {
+    stack.pop()
+  }
 }
 
 export function getContext() {
-  return currentContext
+  return stack.length > 0 ? stack[stack.length - 1] : {}
 }
 
