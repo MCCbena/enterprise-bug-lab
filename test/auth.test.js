@@ -17,3 +17,13 @@ test('PolicyEngine caches repeated decisions', () => {
   assert.equal(engine.decide(user, 'platform:admin'), engine.decide(user, 'platform:admin'))
 })
 
+test('PolicyEngine cache invalidated when user version changes', () => {
+  const engine = new PolicyEngine()
+  const user = { id: 'u1', roles: ['viewer'], version: 1 }
+  assert.equal(engine.decide(user, 'platform:admin').allow, false)
+  // Upgrade user
+  user.roles = ['platform_admin']
+  user.version = 2
+  assert.equal(engine.decide(user, 'platform:admin').allow, true)
+})
+
