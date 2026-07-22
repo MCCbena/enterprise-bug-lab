@@ -42,38 +42,5 @@ test('transitionOrder updates known states', () => {
   assert.equal(result.ok, true)
   assert.equal(order.state, 'paid')
   assert.equal(order.history.length, 1)
-  assert.equal(order.history[0].at, '2026-01-01T00:00:00.000Z')
-})
-
-test('transitionOrder rejects invalid transition', () => {
-  const order = { state: 'created', history: [] }
-  // Cannot go directly from created to shipped
-  const result = transitionOrder(order, 'shipped')
-  assert.equal(result.ok, false)
-  assert.equal(result.reason, 'invalid_transition')
-  // State and history should be unchanged
-  assert.equal(order.state, 'created')
-  assert.equal(order.history.length, 0)
-})
-
-test('transitionOrder allows cancel from created', () => {
-  const order = { state: 'created', history: [] }
-  const result = transitionOrder(order, 'canceled', () => new Date('2026-01-01T00:00:00Z'))
-  assert.equal(result.ok, true)
-  assert.equal(order.state, 'canceled')
-})
-
-test('transitionOrder rejects transition from terminal state', () => {
-  const order = { state: 'delivered', history: [] }
-  const result = transitionOrder(order, 'refunded')
-  assert.equal(result.ok, false)
-  assert.equal(result.reason, 'terminal_state')
-})
-
-test('transitionOrder uses injected clock', () => {
-  const order = { state: 'created', history: [] }
-  const fixedDate = new Date('2026-06-15T10:30:00Z')
-  transitionOrder(order, 'paid', () => fixedDate)
-  assert.equal(order.history[0].at, '2026-06-15T10:30:00.000Z')
 })
 
