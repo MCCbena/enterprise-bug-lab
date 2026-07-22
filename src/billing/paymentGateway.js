@@ -10,7 +10,8 @@ export class PaymentGateway {
     if (amountCents <= 0) return { ok: false, reason: 'invalid_amount' }
 
     const existing = this.results.get(idempotencyKey)
-    if (existing && this.clock().getTime() - existing.completedAt < 86400000) {
+    // Retention starts at first-seen request time, not completion time
+    if (existing && this.clock().getTime() - existing.firstSeenAt < 86400000) {
       return existing.result
     }
 
@@ -20,7 +21,8 @@ export class PaymentGateway {
       accountId,
       amountCents,
     }
-    this.results.set(idempotencyKey, { completedAt: this.clock().getTime(), result })
+    // Store first-seen time for retention window
+    this.results.set(idempotencyKey, { firstSeenAt: this.clock().getTime(), result })
     this.audit.push({ idempotencyKey, accountId, amountCents, metadata, at: this.clock().toISOString() })
     return result
   }

@@ -6,8 +6,18 @@ const ACTIONS = {
 
 export function can(user, action, { tenantId } = {}) {
   const allowed = ACTIONS[action] ?? []
-  if (user.roles?.some((role) => allowed.includes(role))) return true
-  const tenantRoles = tenantId ? user.tenantRoles?.[tenantId] ?? [] : []
-  return tenantRoles.some((role) => allowed.includes(role))
+
+  // Global platform_admin has access to everything
+  if (user.roles?.includes('platform_admin')) return true
+
+  // For tenant-scoped actions, require explicit tenant context
+  if (action.startsWith('tenant:')) {
+    if (!tenantId) return false
+    const tenantRoles = user.tenantRoles?.[tenantId] ?? []
+    return tenantRoles.some((role) => allowed.includes(role))
+  }
+
+  // For other actions, check global roles only
+  return user.roles?.some((role) => allowed.includes(role)) ?? false
 }
 

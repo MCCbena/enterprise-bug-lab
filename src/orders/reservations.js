@@ -7,8 +7,18 @@ export class ReservationBook {
   }
 
   reserve(id, sku, quantity) {
-    const available = this.available.get(sku) ?? 0
-    if (available < quantity) return { ok: false, reason: 'insufficient_stock' }
+    const committed = this.available.get(sku) ?? 0
+    // Account for pending reservations (they reduce available stock)
+    let pendingQty = 0
+    for (const r of this.pending.values()) {
+      if (r.sku === sku && r.status === 'pending') {
+        pendingQty += r.quantity
+      }
+    }
+    const actualAvailable = committed - pendingQty
+
+    if (actualAvailable < quantity) return { ok: false, reason: 'insufficient_stock' }
+
     this.pending.set(id, { sku, quantity, status: 'pending' })
     this.audit.push({ type: 'reserved', id, sku, quantity })
     return { ok: true }

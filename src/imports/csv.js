@@ -1,35 +1,80 @@
 export function parseCsv(text) {
-  const lines = text.trim().split(/\r?\n/)
-  const headers = splitLine(lines[0])
-  return lines.slice(1).map((line) => {
-    const values = splitLine(line)
-    const row = {}
-    headers.forEach((header, index) => {
-      row[header] = values[index] ?? ''
-    })
-    return row
-  })
-}
+  const rows = []
+  let row = []
+  let currentCell = ''
+  let inQuotes = false
+  let i = 0
 
-function splitLine(line) {
-  const cells = []
-  let cell = ''
-  let quoted = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
-    if (ch === '"' && line[i + 1] === '"') {
-      cell += '"'
-      i += 1
-    } else if (ch === '"') {
-      quoted = !quoted
-    } else if (ch === ',' && !quoted) {
-      cells.push(cell)
-      cell = ''
+  while (i < text.length) {
+    const ch = text[i]
+
+    if (inQuotes) {
+      if (ch === '"') {
+        // Check for escaped quote
+        if (text[i + 1] === '"') {
+          currentCell += '"'
+          i += 2
+          continue
+        } else {
+          inQuotes = false
+          i++
+          continue
+        }
+      } else {
+        currentCell += ch
+        i++
+      }
     } else {
-      cell += ch
+      if (ch === '"') {
+        inQuotes = true
+        i++
+      } else if (ch === ',') {
+        row.push(currentCell)
+        currentCell = ''
+        i++
+      } else if (ch === '\n' || ch === '\r') {
+        // Handle newlines (CR, LF, CRLF)
+        const isCRLF = ch === '\r' && text[i + 1] === '\n'
+        if (isCRLF) i++
+
+        row.push(currentCell)
+        rows.push(row)
+        row = []
+        currentCell = ''
+        i++
+      } else {
+        currentCell += ch
+        i++
+      }
     }
   }
-  cells.push(cell)
-  return cells
+
+  // Push the last cell and row if any content remains
+  if (currentCell !== '' || row.length > 0) {
+    row.push(currentCell)
+    rows.push(row)
+  }
+
+  // If no rows, return empty array
+  if (rows.length === 0) return []
+
+  // Extract headers from first row and skip it for data rows
+  const headers = rows[0]
+  let validRows = rows.slice(1)
+
+  // Validate all rows have same number of columns as headers
+  const expectedColumns = headers.length
+  const result = []
+
+  for (const r of validRows) {
+    if (r.length !== expectedColumns) continue // Skip invalid rows
+    const obj = {}
+    headers.forEach((header, idx) => {
+      obj[header] = r[idx] ?? ''
+    })
+    result.push(obj)
+  }
+
+  return result
 }
 

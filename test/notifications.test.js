@@ -20,8 +20,15 @@ test('DigestSender sends to each recipient', async () => {
 })
 
 test('renderTemplate replaces simple paths', () => {
-  const result = renderTemplate('Hello {{user.name}}', { user: { name: 'Ada' } })
+  const result = renderTemplate('Hello {{user.name}}', { user: { name: 'Ada' } }, ['user.name'])
   assert.equal(result.output, 'Hello Ada')
   assert.deepEqual(result.diagnostics, [])
+})
+
+test('renderTemplate blocks hidden fields when not in allowlist', () => {
+  const result = renderTemplate('User: {{user.name}} API:{{user.secret.apiKey}}', { user: { name: 'Ada', secret: { apiKey: 's3cr3t' } } }, ['user.name'])
+  assert.equal(result.output, 'User: Ada API:')
+  assert.strictEqual(result.diagnostics.length, 1)
+  assert.equal(result.diagnostics[0].path, 'user.secret.apiKey')
 })
 
