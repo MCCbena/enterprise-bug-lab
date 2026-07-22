@@ -27,6 +27,8 @@ test('exportAudit returns rows', () => {
   const entry = { id: 'e1', action: 'created' }
   const exported = exportAudit({ entries: [entry] }, new Date('2026-01-01T00:00:00Z'))
   assert.equal(exported.count, 1)
-  assert.equal(exported.rows[0], entry)
+  // Should return a copy (not the same reference) to avoid exposing mutable internal entries
+  assert.notStrictEqual(exported.rows[0], entry)
+  assert.deepEqual(exported.rows[0], entry)
 })
 
