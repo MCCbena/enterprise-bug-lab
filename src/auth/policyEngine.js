@@ -6,9 +6,10 @@ export class PolicyEngine {
   }
 
   decide(user, action, context = {}) {
-    const key = `${user.id}:${action}`
+    const version = user.version ?? 0
+    const key = `${user.id}:${action}:${version}`
     if (this.cache.has(key)) return this.cache.get(key)
-    const decision = { allow: can(user, action, context), checkedAtVersion: user.version ?? 0 }
+    const decision = { allow: can(user, action, context), checkedAtVersion: version }
     this.cache.set(key, decision)
     return decision
   }
