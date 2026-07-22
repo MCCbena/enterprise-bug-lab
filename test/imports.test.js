@@ -19,3 +19,31 @@ test('applyPatch sets nested values', () => {
   ]), { ok: true, document: { a: { b: 2 } } })
 })
 
+test('applyPatch rejects __proto__ paths', () => {
+  const result = applyPatch({}, [{ op: 'set', path: '/__proto__/polluted', value: true }])
+  assert.deepEqual(result, { ok: false, reason: 'dangerous_path' })
+})
+
+test('applyPatch rejects prototype paths', () => {
+  const result = applyPatch({}, [{ op: 'set', path: '/prototype/x', value: true }])
+  assert.deepEqual(result, { ok: false, reason: 'dangerous_path' })
+})
+
+test('applyPatch rejects constructor paths', () => {
+  const result = applyPatch({}, [{ op: 'set', path: '/constructor/x', value: true }])
+  assert.deepEqual(result, { ok: false, reason: 'dangerous_path' })
+})
+
+test('applyPatch does not mutate original document', () => {
+  const doc = { a: 1 }
+  applyPatch(doc, [{ op: 'set', path: '/a', value: 2 }])
+  assert.equal(doc.a, 1)
+})
+
+test('applyPatch returns structured error', () => {
+  const result = applyPatch({}, [{ op: 'set', path: '/__proto__/x', value: true }])
+  assert.equal(typeof result, 'object')
+  assert.equal(result.ok, false)
+  assert.equal(typeof result.reason, 'string')
+})
+
