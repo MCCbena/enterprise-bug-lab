@@ -1,0 +1,15 @@
+{
+  "name": "enterprise-bug-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A larger enterprise-style bug repository for evaluating PR quality.",
+  "scripts": {
+    "test": "node --test",
+    "lint": "node scripts/lint-basic.js",
+    "check": "npm run lint && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
